@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flappy Bird PWA</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="modeSelector">
+<button onclick="startGame('normal')">Normal Mode</button>
+<button onclick="startGame('infinite')">Infinite Mode</button>
+</div>
+<canvas id="gameCanvas"></canvas>
+<script src="game.js"></script>
+</body>
+</html>
+body {
+margin:0;
+overflow:hidden;
+}
+canvas {
+display:block;
+}
+#modeSelector {
+position:absolute;
+top:10px;
+left:10px;
+z-index:100;
+background:white;
+padding:10px;
+border-radius:5px;
+const canvas = document.getElementById('gameCanvas');
+let bgImage = new Image();
+bgImage.src = 'assets/background.png';
+let birdImage = new Image();
+birdImage.src = 'assets/bird.png';
+let pipeImage = new Image();
+pipeImage.src = 'assets/pipe.png';
+
+
+function startGame(selectedMode) {
+mode = selectedMode;
+score = 0;
+level = 1;
+pipes = [];
+bird.y = 200;
+bird.velocity = 0;
+gameOver = false;
+document.getElementById('modeSelector').style.display = 'none';
+loop();
+}
+
+
+function createPipe() {
+let gap = 150;
+let topHeight = Math.random() * (canvas.height / 2);
+pipes.push({x:canvas.width, top:topHeight, bottom:canvas.height - topHeight - gap, passed:false});
+}
+
+
+function loop() {
+if(gameOver) {document.getElementById('modeSelector').style.display = 'block'; return;}
+ctx.drawImage(bgImage, 0, 0, canvas.width, canvas.height);
+
+
+bird.velocity += gravity;
+bird.y += bird.velocity;
+ctx.drawImage(birdImage, bird.x, bird.y, bird.width, bird.height);
+
+
+if(score % 100 === 0 && pipes.length === 0) {
+level++;
+if(mode === 'normal' && level > 300) gameOver = true;
+}
+
+
+if(pipes.length === 0 || pipes[pipes.length-1].x < canvas.width - 300) {
+createPipe();
+}
+
+
+for(let i=0;i<pipes.length;i++) {
+pipes[i].x -= 3 + level * 0.05;
+ctx.drawImage(pipeImage, pipes[i].x, 0, 50, pipes[i].top);
+ctx.drawImage(pipeImage, pipes[i].x, canvas.height - pipes[i].bottom, 50, pipes[i].bottom);
+
+
+if(!pipes[i].passed && bird.x > pipes[i].x + 50) {
+score++;
+pipes[i].passed = true;
+}
+
+
+if((bird.x + bird.width > pipes[i].x && bird.x < pipes[i].x + 50) &&
+(bird.y < pipes[i].top || bird.y + bird.height > canvas.height - pipes[i].bottom)) {
+gameOver = true;
+}
+}
+
+
+ctx.fillStyle = 'black';
+ctx.font = '30px Arial';
+ctx.fillText('Score: ' + score, 20, 50);
+ctx.fillText('Level: ' + level, 20, 90);
+
+
+if(bird.y > canvas.height || bird.y < 0) gameOver = true;
+
+
+requestAnimationFrame(loop);
+}
+
+
+window.addEventListener('keydown', e => {
+if(e.code === 'Space') bird.velocity = lift;
+});
